@@ -1,0 +1,175 @@
+---
+alwaysApply: true
+---
+# Is it AI Slop? — Cursor Rules
+
+## Project Overview
+A Next.js 14 web tool that analyzes any public URL and returns a scored, categorized quality audit.
+No database. No external backend services. No auth. Stateless per-request.
+
+---
+
+## Stack
+- Framework: Next.js 14 (App Router)
+- Language: TypeScript (strict mode)
+- HTML Parsing: cheerio
+- HTTP: native fetch (Node 18+) with AbortController timeout
+- UI: shadcn/ui + Tailwind CSS
+- Charts: recharts
+- No other dependencies unless explicitly approved
+
+---
+
+## Architecture Rules
+
+### API
+- All analysis runs in `app/api/analyze/route.ts` (POST handler)
+- The API route fetches the target URL server-side (bypasses CORS)
+- Timeout: 8 seconds via AbortController
+- Max HTML body: 500KB (truncate beyond)
+- Return shape must always match `AnalysisResult` from `lib/types.ts`
+- Errors return `{ error: string, code: FetchErrorCode }`
+
+### Analyzers
+- Each analyzer lives in `lib/analyzers/` as its own file
+- Every analyzer is a pure function: `run(input): CheckResult[]`
+- No side effects, no async in analyzers (async only in fetcher + route)
+- Each check has: id, title, description, fix, passed, severity, weight
+- Severity: "critical" | "warning" | "info"
+- Weight: integer 10–25 (used for category score calculation)
+
+### Scoring
+- All scoring logic lives in `lib/scoring.ts`
+- Category score = sum(passed check weights) / sum(all check weights) * 100
+- Overall score = weighted average of 5 category scores
+- Category weights: security 0.25, seo 0.20, performance 0.20, accessibility 0.20, aislop 0.15
+- Verdict thresholds: ≥80 "Solid Build", ≥60 "Needs Work", ≥40 "Likely AI Slop", <40 "Certified Slop"
+
+### Types
+- All shared types defined in `lib/types.ts` — never inline type definitions elsewhere
+- Always import types from `lib/types.ts`
+
+---
+
+## Frontend Rules
+
+### Pages
+- `/` → `app/page.tsx` — URL input only
+- `/results` → `app/results/page.tsx` — reads `?url=` query param, runs analysis on mount
+
+### Components
+- All custom components in `components/`
+- shadcn/ui generated components in `components/ui/` — never modify these
+- Components must be typed with explicit prop interfaces
+- No inline styles — Tailwind classes only
+- No `any` types
+
+### Results Page States
+Always handle all three states explicitly:
+1. Loading — show `<LoadingSkeleton />`
+2. Error — show error card with message
+3. Success — show full results layout
+
+### Radar Chart
+- Use recharts: RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis
+- 5 axes: Security, SEO, Performance, Accessibility, AI Slop Quality
+- Domain always [0, 100]
+- All scores are quality scores — higher is always better
+
+---
+
+## Code Style
+
+### General
+- Functional components only — no class components
+- Named exports for components, default exports for pages
+- Explicit return types on all functions in lib/
+- `const` over `let` wherever possible
+- No commented-out code committed
+
+### TypeScript
+- `strict: true` in tsconfig
+- No `any` — use `unknown` and narrow if needed
+- No non-null assertions (`!`) unless absolutely unavoidable with comment explaining why
+
+### Naming
+- Files: kebab-case (`ai-slop.ts`, `radar-chart-card.tsx`)
+- Components: PascalCase (`RadarChartCard`)
+- Functions: camelCase (`runSecurityChecks`, `categoryScore`)
+- Types/Interfaces: PascalCase (`CheckResult`, `AnalysisResult`)
+- Constants: SCREAMING_SNAKE_CASE (`CATEGORY_WEIGHTS`, `VERDICT_THRESHOLDS`)
+
+---
+
+## What NOT to Build (MVP Scope Guard)
+
+Do NOT add any of the following unless explicitly instructed:
+- Database (Prisma, Drizzle, SQLite, Postgres, Redis, etc.)
+- Authentication (NextAuth, Clerk, etc.)
+- Puppeteer or Playwright
+- Lighthouse integration
+- Result caching or persistence
+- Sharing features or OG image generation
+- Multi-page crawling
+- External APIs (third-party scoring, CVE lookup, etc.)
+- Rate limiting middleware
+- Tests
+
+---
+
+## Folder Structure (enforce this exactly)
+
+```
+is-it-ai-slop/
+├── app/
+│   ├── layout.tsx
+│   ├── page.tsx
+│   ├── results/
+│   │   └── page.tsx
+│   └── api/
+│       └── analyze/
+│           └── route.ts
+├── lib/
+│   ├── analyzers/
+│   │   ├── security.ts
+│   │   ├── seo.ts
+│   │   ├── performance.ts
+│   │   ├── accessibility.ts
+│   │   └── ai-slop.ts
+│   ├── scoring.ts
+│   ├── fetcher.ts
+│   └── types.ts
+├── components/
+│   ├── url-input-card.tsx
+│   ├── analysis-header.tsx
+│   ├── radar-chart-card.tsx
+│   ├── category-grid.tsx
+│   ├── issue-accordion.tsx
+│   ├── issue-row.tsx
+│   ├── loading-skeleton.tsx
+│   └── ui/                   ← shadcn/ui only
+├── public/
+│   └── favicon.ico
+├── package.json
+├── tsconfig.json
+├── tailwind.config.ts
+└── next.config.ts
+```
+
+---
+
+## Error Handling
+
+- Wrap all fetch calls in try/catch
+- Return structured error objects, never throw to the client
+- Log errors to console.error in API routes only
+- Client components show user-friendly error messages, never raw error strings
+
+---
+
+## Performance Constraints
+
+- API route must respond in under 10 seconds total
+- Fetcher timeout: 8000ms
+- HTML truncation: 500000 bytes
+- Run all 5 analyzers with
