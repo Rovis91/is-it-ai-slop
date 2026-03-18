@@ -13,6 +13,7 @@ import type { CategoryResult } from "@/lib/types";
 
 interface RadarChartCardProps {
   categories: CategoryResult[];
+  animate?: boolean;
 }
 
 function scoreColor(score: number): string {
@@ -58,7 +59,7 @@ function CustomAxisTick({ x, y, payload, categories }: AxisTickProps) {
   );
 }
 
-export function RadarChartCard({ categories }: RadarChartCardProps) {
+export function RadarChartCard({ categories, animate = false }: RadarChartCardProps) {
   const data = categories.map((cat) => ({
     subject: cat.label,
     score: cat.score,
@@ -94,6 +95,9 @@ export function RadarChartCard({ categories }: RadarChartCardProps) {
                 fill="hsl(221, 83%, 53%)"
                 fillOpacity={0.25}
                 dot={{ r: 4, fill: "hsl(221, 83%, 53%)", strokeWidth: 0 }}
+                isAnimationActive={animate}
+                animationDuration={560}
+                animationEasing="ease-out"
               />
             </RadarChart>
           </ResponsiveContainer>

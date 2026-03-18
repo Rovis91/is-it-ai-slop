@@ -23,7 +23,10 @@ function formatFixText(text: string): React.ReactNode[] {
   return parts.map((part, i) => {
     if (part.startsWith("`") && part.endsWith("`")) {
       return (
-        <code key={i} className="rounded bg-muted px-1 py-0.5 font-mono text-xs">
+        <code
+          key={i}
+          className="rounded border border-border/60 bg-background/60 px-1 py-0.5 font-mono text-xs text-foreground"
+        >
           {part.slice(1, -1)}
         </code>
       );
@@ -34,7 +37,7 @@ function formatFixText(text: string): React.ReactNode[] {
 
 export function IssueRow({ issue }: IssueRowProps) {
   return (
-    <div className="flex gap-3 border-b border-border py-3 transition-colors duration-200 ease-out last:border-b-0 motion-safe:hover:bg-muted/30">
+    <div className="flex gap-3 border-b border-border/70 py-3 transition-colors duration-200 ease-out last:border-b-0 motion-safe:hover:bg-muted/20">
       <div className="mt-0.5">
         <SeverityIcon severity={issue.severity} />
       </div>
@@ -43,9 +46,9 @@ export function IssueRow({ issue }: IssueRowProps) {
         <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
           {issue.description}
         </p>
-        <div className="mt-2 rounded-md bg-muted/50 px-3 py-2 text-sm">
+        <div className="mt-2 rounded-md border border-border/60 bg-muted/25 px-3 py-2 text-sm">
           <span className="font-semibold text-foreground">Fix: </span>
-          <span className="text-muted-foreground">{formatFixText(issue.fix)}</span>
+          <span className="text-foreground/80">{formatFixText(issue.fix)}</span>
         </div>
         {issue.docUrl && (
           <a

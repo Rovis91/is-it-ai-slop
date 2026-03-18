@@ -29,7 +29,7 @@ function PassedRow({ issue }: { issue: CheckResult }) {
 
 export function IssueAccordion({ categories, severity, showPassed }: IssueAccordionProps) {
   return (
-    <Accordion multiple className="w-full">
+    <Accordion multiple className="w-full anim-fade-rise-sm">
       {categories.map((cat) => {
         const failed = cat.issues.filter((i) => !i.passed);
         const passed = cat.issues.filter((i) => i.passed);

@@ -12,31 +12,8 @@ import { IssueAccordion } from "@/components/issue-accordion";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { prefersReducedMotion } from "@/lib/motion";
 import type { AnalysisResult, AnalysisError } from "@/lib/types";
-
-type SeverityFilter = "all" | "critical" | "warning" | "info";
-
-function FilterChip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <Button
-      type="button"
-      size="sm"
-      variant={active ? "default" : "outline"}
-      onClick={onClick}
-      className="h-8 rounded-full px-3 text-xs"
-    >
-      {children}
-    </Button>
-  );
-}
 
 function ResultsContent() {
   const searchParams = useSearchParams();
@@ -44,8 +21,7 @@ function ResultsContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalysisResult | null>(null);
-  const [severity, setSeverity] = useState<SeverityFilter>("all");
-  const [showPassed, setShowPassed] = useState(false);
+  const [radarAnimate, setRadarAnimate] = useState(false);
 
   let domain = "";
   try {
@@ -99,6 +75,14 @@ function ResultsContent() {
     runAnalysis();
   }, [runAnalysis]);
 
+  useEffect(() => {
+    if (!result) return;
+    if (prefersReducedMotion()) return;
+    setRadarAnimate(true);
+    const t = window.setTimeout(() => setRadarAnimate(false), 900);
+    return () => window.clearTimeout(t);
+  }, [result]);
+
   if (loading) {
     return <LoadingSkeleton domain={domain} />;
   }
@@ -132,40 +116,37 @@ function ResultsContent() {
 
   if (!result) return null;
 
-  const failedCount = result.categories.reduce(
-    (acc, cat) => acc + cat.issues.filter((i) => !i.passed).length,
-    0,
-  );
-
-  const visibleFailedCount = result.categories.reduce((acc, cat) => {
-    const failed = cat.issues.filter((i) => !i.passed);
-    const filtered =
-      severity === "all" ? failed : failed.filter((i) => i.severity === severity);
-    return acc + filtered.length;
-  }, 0);
-
-  const visiblePassedCount = showPassed
-    ? result.categories.reduce((acc, cat) => {
-        const passed = cat.issues.filter((i) => i.passed);
-        return acc + passed.length;
-      }, 0)
-    : 0;
-
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-6 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
-      <AnalysisHeader
-        url={result.url}
-        overallScore={result.overallScore}
-        verdict={result.verdict}
-        analyzedAt={result.analyzedAt}
-      />
-      <RadarChartCard categories={result.categories} />
-      <CategoryGrid categories={result.categories} />
-      <IssueAccordion
-        categories={result.categories}
-        severity={severity}
-        showPassed={showPassed}
-      />
+    <div className="mx-auto max-w-3xl space-y-6 p-6 anim-fade-rise-md">
+      <div className="anim-fade-rise-sm">
+        <AnalysisHeader
+          url={result.url}
+          overallScore={result.overallScore}
+          verdict={result.verdict}
+          analyzedAt={result.analyzedAt}
+        />
+      </div>
+
+      <div
+        className="anim-fade-rise-sm"
+        style={{ animationDelay: "80ms" }}
+      >
+        <RadarChartCard categories={result.categories} animate={radarAnimate} />
+      </div>
+
+      <div
+        className="anim-fade-rise-sm"
+        style={{ animationDelay: "140ms" }}
+      >
+        <CategoryGrid categories={result.categories} />
+      </div>
+
+      <div
+        className="anim-fade-rise-sm"
+        style={{ animationDelay: "200ms" }}
+      >
+        <IssueAccordion categories={result.categories} severity="all" showPassed={false} />
+      </div>
     </div>
   );
 }

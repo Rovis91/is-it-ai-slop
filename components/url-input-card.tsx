@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { prefersReducedMotion } from "@/lib/motion";
 
 export function UrlInputCard() {
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
 
   function handleSubmit(e: FormEvent) {
@@ -37,13 +39,21 @@ export function UrlInputCard() {
       return;
     }
 
-    router.push("/results?url=" + encodeURIComponent(normalized));
+    if (prefersReducedMotion()) {
+      router.push("/results?url=" + encodeURIComponent(normalized));
+      return;
+    }
+
+    setIsSubmitting(true);
+    window.setTimeout(() => {
+      router.push("/results?url=" + encodeURIComponent(normalized));
+    }, 160);
   }
 
   return (
     <Card className="w-full max-w-xl">
       <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={handleSubmit} className="space-y-3" aria-busy={isSubmitting}>
           <div className="group flex gap-2">
             <Input
               type="text"
@@ -56,9 +66,14 @@ export function UrlInputCard() {
               placeholder="Paste a website URL"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              className="h-12 flex-1 text-base transition-shadow duration-200 group-focus-within:shadow-sm"
+              disabled={isSubmitting}
+              className="h-12 flex-1 text-base transition-shadow duration-200 group-focus-within:shadow-sm motion-reduce:transition-none"
             />
-            <Button type="submit" className="h-12 px-5">
+            <Button
+              type="submit"
+              className="h-12 px-5 transition-transform duration-150 motion-safe:active:scale-[0.98] motion-reduce:transition-none"
+              disabled={isSubmitting}
+            >
               Analyze
             </Button>
           </div>
